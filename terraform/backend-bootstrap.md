@@ -8,7 +8,7 @@ Ce state local ne doit jamais être migré vers le bucket qu'il vient de créer 
 ## Les blocs fondamentaux
 - `provider` : configure le fournisseur cloud (ici AWS + région)
 - `resource` : déclare une ressource à créer/gérer
-- `variable` : déclare un paramètre d'entrée (valeur fournie ailleurs — `.tfvars`, CLI, env), pas assignée au même endroit contrairement à une variable Python classique
+- `variable` : déclare un paramètre d'entrée (valeur fournie ailleurs : `.tfvars`, CLI, env), pas assignée au même endroit contrairement à une variable Python classique
 - `output` : expose une valeur calculée après `apply`, réutilisable ailleurs (autre module, CI/CD)
 - `state` (`terraform.tfstate`) : mémorise la correspondance entre le code déclaré et les ressources réelles sur AWS — sans ça, Terraform ne peut pas savoir quelle ressource AWS correspond à quel bloc de code
 - `backend` : où et comment ce state est stocké — local (fichier sur disque) ou distant (S3, entre autres)
@@ -20,6 +20,13 @@ Pas seulement pour le travail en équipe : protège aussi contre la perte du sta
 ## Le lock DynamoDB (`LockID`)
 - `LockID` est le nom **imposé** (casse exacte) de l'attribut de partition attendu par Terraform — pas une valeur à choisir, juste le nom de la colonne.
 - Terraform écrit un item avec cette clé au début d'un `apply`, le supprime à la fin. Un deuxième `apply` concurrent ne peut pas écrire le même item tant qu'il existe → attend ou échoue proprement, au lieu de corrompre le state.
+- 
+## Note : dynamodb_table vs use_lockfile
+Le paramètre `dynamodb_table` dans le backend S3 est marqué **deprecated** par HashiCorp au
+profit de `use_lockfile = true` (verrouillage natif via S3, sans DynamoDB). Décision : je
+garde `dynamodb_table` volontairement pour l'instant : mécanisme encore couvert par la
+certif Terraform Associate visée, et la table DynamoDB est déjà provisionnée et sécurisée.
+À réévaluer une fois la certif passée.
 
 ## Séparer les fichiers `.tf` (network.tf, compute.tf...)
 Terraform fusionne tous les fichiers `.tf` d'un même dossier - le découpage en plusieurs fichiers n'a **aucun effet sur l'exécution**, c'est uniquement pour la lisibilité humaine.
