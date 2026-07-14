@@ -1,0 +1,24 @@
+### Terraform - Réseau (VPC, subnets, IGW, routage)
+
+## VPC ≠ instance
+Un VPC n'est pas "un serveur privé au sein d'une instance" - c'est l'inverse : le réseau qui
+**contient** les instances. Il définit l'espace d'adressage IP global (`cidr_block`) dans
+lequel toutes les ressources réseau existent.
+
+## Pourquoi plusieurs subnets sur plusieurs AZ
+Deux raisons : résilience (si une AZ tombe, l'autre subnet reste disponible) et contrainte
+technique de certains services AWS (RDS exige au moins 2 subnets dans 2 AZ différentes via
+un `aws_db_subnet_group`, même en usage simple).
+
+## Les 3 briques pour un accès Internet réel
+Avoir `map_public_ip_on_launch = true` ne suffit pas à rendre une instance joignable :
+1. **Internet Gateway** — porte de sortie/entrée du VPC vers Internet
+2. **Route** (`0.0.0.0/0` → IGW) dans une table de routage
+3. **Association explicite** de cette table de routage à chaque subnet — sans elle, un
+   subnet reste rattaché à la table par défaut du VPC, qui n'a pas cette route
+
+## Déduction automatique de l'ordre de création
+Terraform construit un graphe de dépendances à partir des références entre ressources
+(ex: `aws_vpc.x.id` utilisé dans un subnet) et en déduit l'ordre d'exécution - pas besoin de
+le spécifier manuellement.
+
